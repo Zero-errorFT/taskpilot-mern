@@ -23,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('FocusBoard', () => {
+describe('assment', () => {
   it('renders the empty state and task form', async () => {
     render(<App />);
     expect(await screen.findByText('No tasks found')).toBeInTheDocument();

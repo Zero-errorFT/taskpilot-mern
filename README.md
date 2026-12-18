@@ -1,6 +1,6 @@
-# FocusBoard
+# assment
 
-FocusBoard is a full-stack task planner built for the Frigga Cloud technical assessment. It helps users capture, prioritize, filter, update, and complete personal tasks.
+assment is a full-stack task planner built for the Frigga Cloud technical assessment. It helps users capture, prioritize, filter, update, and complete personal tasks.
 
 ## Features
 
