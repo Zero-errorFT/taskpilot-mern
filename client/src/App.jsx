@@ -108,7 +108,7 @@ export default function App() {
     <main className="app-shell">
       <aside className="sidebar">
         <div>
-          <p className="eyebrow">assment</p>
+          <p className="eyebrow">TaskPilot</p>
           <h1>My tasks</h1>
         </div>
         <div className="stats" aria-label="Task summary">
