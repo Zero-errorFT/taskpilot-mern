@@ -26,17 +26,7 @@ Personal to-do lists often live in scattered notes with no priority, due date, o
 
 ## Screenshots
 
-Add 2-3 screenshots to `docs/screenshots/`:
-
-- Task list and summary counts
-- Create or edit task form
-- Status, priority, and search filters
-
-Example:
-
-```markdown
-![Task list](docs/screenshots/task-list.png)
-```
+Screenshots are not included yet. Add genuine captures of the running application under `docs/screenshots/` before submission.
 
 ## Tech Stack
 
@@ -112,25 +102,18 @@ npm run build
 
 The API tests cover task creation, validation, CRUD operations, filtering, search, and invalid IDs. The UI tests cover initial rendering, required title validation, and task submission.
 
-All 8 tests pass and the Vite production build completes successfully.
+Verified from a fresh clone with `npm install`, `npm run test`, and `npm run build`: all 8 tests passed (5 API and 3 UI), and the Vite production build completed successfully.
 
 ## Known Limitations
 
 - The app is a single-user demo with no authentication.
 - MongoDB must be available for normal API runs; tests use an in-memory MongoDB server.
 - No recurring tasks or collaboration features are included.
-- No screenshots or screen recording are present until images are added to `docs/screenshots/`.
+- Screenshots and a screen recording have not been added yet.
 
 ## AI Development Experience: Code0
 
-Code0 was required by the assessment for assistance during development. The extension is installed locally, but this README intentionally does not claim specific Code0 prompts or outcomes until real Code0 sessions are recorded accurately.
-
-Replace this section with 3-5 real entries after completing work in Code0. Each entry should include:
-
-1. The prompt or development task given to Code0.
-2. How the response helped.
-3. What was verified independently through code review, tests, API calls, or browser use.
-4. The final outcome and associated commit.
+Code0 was required by the assessment. Although the extension is installed locally, no completed Code0-assisted development activity for this project has been verified, so no Code0 prompts, outcomes, or commits are claimed here. This requirement remains outstanding.
 
 Early implementation scaffolding used GitHub Copilot. No AI-generated code is treated as final until it is understood and independently verified.
 
