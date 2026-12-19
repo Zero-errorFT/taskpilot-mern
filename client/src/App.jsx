@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { taskApi } from './api.js';
 
 const emptyTask = {
@@ -11,11 +11,23 @@ const emptyTask = {
 
 function formatDate(value) {
   if (!value) return 'No due date';
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(value));
+}
+
+function dateKeyInLocalTime(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 function isOverdue(task) {
-  return task.status !== 'done' && task.dueDate && new Date(task.dueDate) < new Date();
+  return task.status !== 'done'
+    && task.dueDate
+    && new Date(task.dueDate).toISOString().slice(0, 10) < dateKeyInLocalTime(new Date());
 }
 
 export default function App() {
@@ -25,25 +37,41 @@ export default function App() {
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const latestRequest = useRef(0);
 
-  async function loadTasks() {
-    setLoading(true);
+  async function loadTasks(params = { status, priority, search: debouncedSearch }, signal) {
+    const requestId = ++latestRequest.current;
     try {
-      const data = await taskApi.list({ status, priority, search });
-      setTasks(data);
-      setError('');
+      const data = await taskApi.list(params, { signal });
+      if (requestId === latestRequest.current) {
+        setTasks(data);
+        setError('');
+      }
     } catch (requestError) {
-      setError(requestError.message);
+      if (requestId === latestRequest.current && requestError.name !== 'AbortError') {
+        setError(requestError.message);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === latestRequest.current) setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadTasks();
-  }, [status, priority, search]);
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search), 300);
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadTasks({ status, priority, search: debouncedSearch }, controller.signal);
+    return () => {
+      controller.abort();
+      latestRequest.current += 1;
+    };
+  }, [status, priority, debouncedSearch]);
 
   const counts = useMemo(() => ({
     total: tasks.length,
@@ -69,12 +97,13 @@ export default function App() {
 
   async function submitTask(event) {
     event.preventDefault();
-    if (!draft.title.trim()) {
-      setError('Title is required');
+    const title = draft.title.trim();
+    if (title.length < 2) {
+      setError(title ? 'Title must be at least 2 characters' : 'Title is required');
       return;
     }
     try {
-      const payload = { ...draft, dueDate: draft.dueDate || null };
+      const payload = { ...draft, title, dueDate: draft.dueDate || null };
       if (editingId) await taskApi.update(editingId, payload);
       else await taskApi.create(payload);
       resetForm();
@@ -125,6 +154,7 @@ export default function App() {
               onChange={(event) => setDraft({ ...draft, title: event.target.value })}
               placeholder="Prepare presentation"
               maxLength="100"
+              minLength="2"
             />
           </label>
           <label>

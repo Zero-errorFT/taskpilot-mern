@@ -11,8 +11,8 @@ Personal to-do lists often live in scattered notes with no priority, due date, o
 - Create tasks with title, description, priority, status, and due date
 - Edit and delete existing tasks
 - Filter tasks by status and priority
-- Search by title or description
-- View task counts and overdue items
+- Search by title or description with a short debounce
+- View task counts and overdue items for the current filtered list
 - Responsive, accessible React interface
 - REST API validation and consistent error responses
 - MongoDB persistence with Mongoose
@@ -40,15 +40,20 @@ Screenshots are not included yet. Add genuine captures of the running applicatio
 
 ```text
 taskpilot-mern/
-├── client/   React interface and API client
-└── server/   Express routes, Mongoose models, and middleware
+├── client/   React interface, API client, and tests
+└── server/
+    ├── controllers/  Task request handlers
+    ├── middleware/   Central API error handler
+    ├── models/       Mongoose task model
+    ├── routes/       Express task routes
+    └── test/         API tests
 ```
 
-Request flow: React -> Express API routes -> Mongoose model -> MongoDB. API errors are returned as consistent JSON responses.
+Request flow: React -> Express routes -> task controllers -> Mongoose model -> MongoDB. API errors are normalized by the central error handler.
 
 ## Setup
 
-Requirements: Node.js 20+, npm, and MongoDB 7+ or a MongoDB Atlas URI.
+Requirements: Node.js 20.19+ (or 22.12+), npm, and MongoDB 7+ or a MongoDB Atlas URI.
 
 ```bash
 git clone https://github.com/Zero-errorFT/taskpilot-mern.git
@@ -100,9 +105,11 @@ npm run test
 npm run build
 ```
 
-The API tests cover task creation, validation, CRUD operations, filtering, search, and invalid IDs. The UI tests cover initial rendering, required title validation, and task submission.
+The API tests cover task creation, request validation, CRUD operations, filtering, search, invalid IDs, malformed JSON, oversized bodies, and missing records. The UI tests cover initial rendering, required title validation, and task submission; the API client test verifies that field-level validation details are surfaced.
 
-Verified from a fresh clone with `npm install`, `npm run test`, and `npm run build`: all 8 tests passed (5 API and 3 UI), and the Vite production build completed successfully.
+`mongodb-memory-server` downloads its MongoDB binary on the first test run, so that run requires internet access. Subsequent runs use its local cache.
+
+The current suite contains 15 tests across the API, API client, and UI.
 
 ## Known Limitations
 

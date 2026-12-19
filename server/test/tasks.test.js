@@ -30,10 +30,12 @@ describe('task API', () => {
       description: 'Review hooks',
       priority: 'high',
       status: 'todo',
+      isAdmin: true,
     });
 
     expect(created.status).toBe(201);
     expect(created.body.title).toBe('Study React');
+    expect(created.body.isAdmin).toBeUndefined();
 
     const list = await request(app).get('/api/tasks');
     expect(list.status).toBe(200);
@@ -89,5 +91,75 @@ describe('task API', () => {
     const response = await request(app).get('/api/tasks/not-an-id');
     expect(response.status).toBe(400);
     expect(response.body.error).toBe('Invalid task id');
+  });
+
+  it('returns 404 for updates and deletes of missing tasks', async () => {
+    const missingId = new mongoose.Types.ObjectId().toString();
+
+    const updated = await request(app)
+      .patch(`/api/tasks/${missingId}`)
+      .send({ status: 'done' });
+    const deleted = await request(app).delete(`/api/tasks/${missingId}`);
+
+    expect(updated.status).toBe(404);
+    expect(deleted.status).toBe(404);
+  });
+
+  it('rejects invalid priority and status values', async () => {
+    const response = await request(app).post('/api/tasks').send({
+      title: 'Invalid choices',
+      priority: 'urgent',
+      status: 'blocked',
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.details).toHaveProperty('priority');
+    expect(response.body.details).toHaveProperty('status');
+  });
+
+  it('returns a field-specific error for an invalid due date', async () => {
+    const created = await request(app).post('/api/tasks').send({ title: 'Schedule work' });
+    const response = await request(app)
+      .patch(`/api/tasks/${created.body._id}`)
+      .send({ dueDate: 'not-a-date' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Invalid value for dueDate');
+  });
+
+  it('returns 400 for malformed JSON', async () => {
+    const response = await request(app)
+      .post('/api/tasks')
+      .set('Content-Type', 'application/json')
+      .send('{"title":');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Invalid JSON');
+  });
+
+  it('returns 413 for a request body over the configured limit', async () => {
+    const response = await request(app)
+      .post('/api/tasks')
+      .send({ title: 'Large body', description: 'x'.repeat(11_000) });
+
+    expect(response.status).toBe(413);
+    expect(response.body.error).toBe('Request body too large');
+  });
+
+  it('lists tasks newest first', async () => {
+    const older = await Task.create({ title: 'Older task' });
+    const newer = await Task.create({ title: 'Newer task' });
+    await Task.updateOne(
+      { _id: older._id },
+      { $set: { createdAt: new Date('2020-01-01T00:00:00.000Z') } },
+    );
+    await Task.updateOne(
+      { _id: newer._id },
+      { $set: { createdAt: new Date('2021-01-01T00:00:00.000Z') } },
+    );
+
+    const response = await request(app).get('/api/tasks');
+
+    expect(response.body.map((task) => task.title)).toEqual(['Newer task', 'Older task']);
   });
 });
